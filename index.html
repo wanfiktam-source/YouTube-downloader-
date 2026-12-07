@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TubeGrab Studio — YouTube Downloader (Tablet & PC)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       TUBEGRAB STUDIO — DARK MODERN TABLET-FIRST DESIGN SYSTEM
+       ========================================================================== */
+    :root {
+      --bg-canvas: #080b12;
+      --bg-surface: #111726;
+      --bg-elevated: #182136;
+      --border-line: #232f4a;
+      --brand-red: #ef4444;
+      --brand-cyan: #06b6d4;
+      --brand-emerald: #10b981;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-canvas);
+      color: #f8fafc;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080b12;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283654;
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4f7a;
+    }
+
+    /* Format Card Active Ring */
+    .format-card {
+      transition: all 0.16s ease;
+    }
+    .format-card.selected {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.16) 0%, rgba(239, 68, 68, 0.12) 100%);
+      border-color: #06b6d4;
+      box-shadow: 0 0 0 1px #06b6d4, 0 10px 25px -5px rgba(6, 182, 212, 0.22);
+    }
+
+    /* Subtle Pulse Indicator */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .dot-pulse {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ========================================================================
+       1. HEADER & STATUS KONEKSI MESIN LOKAL
+       ======================================================================== -->
+  <header class="sticky top-0 z-40 bg-[#080b12]/95 backdrop-blur-md border-b border-[#232f4a] px-3 sm:px-6 py-3">
+    <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center justify-between w-full md:w-auto gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-500 via-rose-600 to-amber-500 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-red-600/25 shrink-0">
+            ⬇️
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">TubeGrab Studio</h1>
+              <span class="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-red-500/15 text-red-400 border border-red-500/30">
+                Tablet & PC
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">Pendownload Video & Audio YouTube Cepat Tanpa Batas</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Badge & Action Buttons -->
+      <div class="flex flex-wrap items-center justify-end w-full md:w-auto gap-2">
+        <!-- Connection Status Badge -->
+        <button id="btnRecheckServer" type="button" title="Klik untuk mengecek ulang koneksi server lokal"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#111726] hover:bg-[#182136] border border-[#232f4a] text-xs font-bold transition cursor-pointer">
+          <span id="serverStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 dot-pulse"></span>
+          <span id="serverStatusText" class="text-slate-200">Mengecek Mesin Lokal...</span>
+        </button>
+
+        <!-- Host/Port Settings Button -->
+        <button id="btnOpenSettings" type="button" title="Pengaturan Host/Port Server Lokal"
+          class="p-2.5 rounded-xl bg-[#111726] hover:bg-[#182136] border border-[#232f4a] text-slate-200 text-xs font-bold transition cursor-pointer">
+          ⚙️
+        </button>
+
+        <!-- Termux Auto-Download Setup Guide Modal Trigger -->
+        <button id="btnOpenTermuxGuide" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 font-extrabold text-xs transition cursor-pointer">
+          <span>📱</span>
+          <span>Cara Aktifkan Auto-Download di Tablet (Termux)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN WORKSPACE CONTAINER
+       ======================================================================== -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 flex flex-col gap-5">
+
+    <!-- ======================================================================
+         2. KOLOM INPUT LINK YOUTUBE & DETEKSI OTOMATIS
+         ====================================================================== -->
+    <section class="bg-[#111726] border border-[#232f4a] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center text-sm font-black">▶</span>
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Tempel Link Video YouTube</h2>
+            <p class="text-[11px] text-slate-400">Mendukung link Watch, Shorts, youtu.be, m.youtube.com, maupun parameter &t= / &si=</p>
+          </div>
+        </div>
+
+        <button id="btnSampleLink" type="button"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
+          🎬 Isi Contoh Link
+        </button>
+      </div>
+
+      <!-- Large Touch-Friendly URL Input + Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1 flex items-center">
+          <input id="ytUrlInput" type="url" inputmode="url" autocomplete="off"
+            placeholder="https://www.youtube.com/watch?v=... atau https://youtube.com/shorts/..."
+            class="w-full bg-[#080b12] border border-[#232f4a] focus:border-cyan-400 rounded-xl pl-4 pr-24 py-3.5 text-sm text-white placeholder-slate-500 outline-none transition" />
+          <div class="absolute right-2 flex items-center gap-1">
+            <button id="btnPasteLink" type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-extrabold transition cursor-pointer">
+              📋 Tempel
+            </button>
+            <button id="btnClearLink" type="button" title="Hapus Link"
+              class="px-2 py-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/25 text-slate-400 hover:text-rose-300 text-xs font-extrabold transition cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <button id="btnProcessLink" type="button"
+          class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-red-600/25 transition cursor-pointer shrink-0">
+          <span>🔍</span>
+          <span>Proses Link</span>
+        </button>
+      </div>
+
+      <!-- Video Preview Card (Revealed Automatically Once Valid Link Detected) -->
+      <div id="videoPreviewCard" class="hidden mt-1 bg-[#080b12] border border-[#232f4a] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 transition-all">
+        <div class="relative w-full sm:w-52 aspect-video rounded-xl overflow-hidden bg-slate-900 border border-[#232f4a] shrink-0">
+          <img id="previewThumb" src="" alt="Thumbnail Video YouTube" class="w-full h-full object-cover" />
+          <span id="previewTypeBadge" class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-black uppercase tracking-wider shadow">
+            Video Reguler
+          </span>
+          <span id="previewIdBadge" class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-slate-200 font-mono-code text-[10px]">
+            ID: -
+          </span>
+        </div>
+
+        <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-extrabold">
+              ✓ Link Valid Terdeteksi
+            </span>
+            <span id="previewStartParamBadge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono-code text-[11px] font-bold">
+              Mulai 00:00
+            </span>
+          </div>
+
+          <h3 id="previewTitle" class="text-sm sm:text-base font-extrabold text-white leading-snug line-clamp-2">
+            Memuat informasi judul video...
+          </h3>
+
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+            <span id="previewChannel" class="font-semibold text-slate-300">📺 Channel: -</span>
+            <a id="previewExternalLink" href="#" target="_blank" rel="noopener noreferrer"
+              class="text-cyan-400 hover:text-cyan-300 font-bold underline">
+              Buka di YouTube ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3. PILIHAN FORMAT, RESOLUSI & PEMOTONG WAKTU (TRIM OPSIONAL)
+         ====================================================================== -->
+    <section class="bg-[#111726] border border-[#232f4a] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🎞️</span>
+          <h2 class="text-sm font-extrabold text-white">Pilih Format & Kualitas Unduhan</h2>
+        </div>
+        <span id="selectedFormatLabel" class="text-xs font-mono-code font-bold text-cyan-400">MP4 1080p</span>
+      </div>
+
+      <!-- 4 Tablet-Friendly Tap Format Cards -->
+      <div id="formatCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <button type="button" data-format="mp4-1080"
+          class="format-card selected text-left p-3.5 rounded-2xl bg-[#080b12] border border-[#232f4a] hover:border-slate-600 flex flex-col gap-1.5 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 font-mono-code text-[11px] font-black">MP4 • 1080p</span>
+            <span class="text-base">🎬</span>
+          </div>
+          <div class="text-sm font-extrabold text-white">MP4 1080p (Full HD)</div>
+          <div class="text-[11px] text-slate-400">Video + Audio jernih terbaik</div>
+        </button>
+
+        <button type="button" data-format="mp4-720"
+          class="format-card text-left p-3.5 rounded-2xl bg-[#080b12] border border-[#232f4a] hover:border-slate-600 flex flex-col gap-1.5 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono-code text-[11px] font-black">MP4 • 720p</span>
+            <span class="text-base">⚡</span>
+          </div>
+          <div class="text-sm font-extrabold text-white">MP4 720p (HD Standar)</div>
+          <div class="text-[11px] text-slate-400">Seimbang, tajam & cepat</div>
+        </button>
+
+        <button type="button" data-format="mp4-480"
+          class="format-card text-left p-3.5 rounded-2xl bg-[#080b12] border border-[#232f4a] hover:border-slate-600 flex flex-col gap-1.5 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 font-mono-code text-[11px] font-black">MP4 • 480p</span>
+            <span class="text-base">📉</span>
+          </div>
+          <div class="text-sm font-extrabold text-white">MP4 480p (Hemat Kuota)</div>
+          <div class="text-[11px] text-slate-400">Ukuran file super ringkas</div>
+        </button>
+
+        <button type="button" data-format="mp3-320"
+          class="format-card text-left p-3.5 rounded-2xl bg-[#080b12] border border-[#232f4a] hover:border-slate-600 flex flex-col gap-1.5 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-400 font-mono-code text-[11px] font-black">MP3 • 320kbps</span>
+            <span class="text-base">🎵</span>
+          </div>
+          <div class="text-sm font-extrabold text-white">MP3 320kbps (Audio Saja)</div>
+          <div class="text-[11px] text-slate-400">Ekstrak musik / voiceover</div>
+        </button>
+      </div>
+
+      <!-- Optional Trim IN - OUT Toggle & Time Inputs -->
+      <div class="bg-[#080b12] border border-[#232f4a] rounded-2xl p-3.5 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="trimEnableToggle" type="checkbox" class="w-5 h-5 accent-cyan-400 rounded cursor-pointer" />
+            <div>
+              <span class="text-xs sm:text-sm font-extrabold text-white">✂️ Potong Durasi Tertentu (Trim IN - OUT)</span>
+              <p class="text-[11px] text-slate-400">Hanya mengunduh bagian detik pilihan saja tanpa mengunduh video utuh</p>
+            </div>
+          </label>
+
+          <span id="trimDurationBadge" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono-code text-xs font-bold">
+            Durasi Potongan: 30 detik
+          </span>
+        </div>
+
+        <div id="trimInputsPanel" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#232f4a]">
+          <div class="flex flex-col gap-1">
+            <label for="trimStartInput" class="text-xs font-bold text-emerald-400">Waktu Mulai (IN — HH:MM:SS)</label>
+            <input id="trimStartInput" type="text" value="00:00:00" placeholder="00:00:00"
+              class="w-full bg-[#111726] border border-[#232f4a] focus:border-emerald-400 rounded-xl px-3.5 py-2.5 font-mono-code text-sm font-bold text-white outline-none" />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="trimEndInput" class="text-xs font-bold text-rose-400">Waktu Selesai (OUT — HH:MM:SS)</label>
+            <input id="trimEndInput" type="text" value="00:00:30" placeholder="00:00:30"
+              class="w-full bg-[#111726] border border-[#232f4a] focus:border-rose-400 rounded-xl px-3.5 py-2.5 font-mono-code text-sm font-bold text-white outline-none" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         4. DUA JALUR EKSEKUSI UNDUHAN OTOMATIS (DIRECT SERVER VS STANDALONE TERMUX)
+         ====================================================================== -->
+    <section class="bg-[#111726] border border-[#232f4a] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🚀</span>
+          <h2 class="text-sm font-extrabold text-white">Eksekusi Unduhan</h2>
+        </div>
+        <span id="executionModePill" class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-extrabold">
+          Mode Mandiri (Termux Command Generator)
+        </span>
+      </div>
+
+      <!-- PATH A: SERVER LOKAL TERHUBUNG (DIRECT DOWNLOAD) -->
+      <div id="directServerPanel" class="hidden flex-col gap-3.5 bg-[#080b12] border border-emerald-500/35 rounded-2xl p-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs text-emerald-300 font-bold">
+            🟢 Mesin Lokal Termux/Python terhubung! File akan otomatis diunduh ke folder <code class="font-mono-code text-white">Download/TubeGrab</code>.
+          </div>
+        </div>
+
+        <button id="btnDirectDownload" type="button"
+          class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+          <span>⬇️</span>
+          <span>Download Langsung ke Folder Download</span>
+        </button>
+
+        <!-- Real-Time Download Progress Bar -->
+        <div id="directProgressBox" class="hidden flex-col gap-2 pt-2 border-t border-[#232f4a]">
+          <div class="flex items-center justify-between text-xs">
+            <span id="directProgressStatus" class="font-bold text-cyan-300">Menghubungi mesin yt-dlp lokal...</span>
+            <span id="directProgressPct" class="font-mono-code font-black text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-3 bg-[#111726] rounded-full overflow-hidden border border-[#232f4a]">
+            <div id="directProgressFill" class="h-full w-0 bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-200"></div>
+          </div>
+        </div>
+
+        <!-- Completed Direct File Link Box -->
+        <div id="directResultBox" class="hidden flex-wrap items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/35 rounded-xl p-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-emerald-300">🎉 Unduhan Selesai!</div>
+            <div id="directResultFilename" class="text-[11px] font-mono-code text-slate-300 truncate">video.mp4</div>
+          </div>
+          <a id="directDownloadAnchor" href="#" download
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs inline-flex items-center gap-1.5 shrink-0">
+            <span>📥</span>
+            <span>Simpan File ke Browser</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- PATH B: MODE MANDIRI (TERMUX COMMAND GENERATOR) -->
+      <div id="standaloneTermuxPanel" class="flex flex-col gap-3 bg-[#080b12] border border-[#232f4a] rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-cyan-400">Perintah Siap Pakai Termux / Terminal (yt-dlp):</span>
+          <span class="text-[11px] text-slate-400">Tujuan: <code class="font-mono-code text-emerald-300">~/storage/downloads/TubeGrab</code></span>
+        </div>
+
+        <textarea id="termuxCommandBox" rows="3" readonly
+          class="w-full bg-[#05070c] border border-[#232f4a] rounded-xl p-3 font-mono-code text-xs text-emerald-300 leading-relaxed outline-none resize-none"></textarea>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btnCopyTermuxCmd" type="button"
+            class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 hover:from-cyan-400 hover:to-sky-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+            <span>📋</span>
+            <span>Salin Perintah Termux</span>
+          </button>
+
+          <button id="btnQuickActivateGuide" type="button"
+            class="w-full py-3.5 px-4 rounded-xl bg-[#182136] hover:bg-[#222f4d] border border-[#232f4a] text-slate-200 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>⚡</span>
+            <span>Aktifkan Tombol Auto-Download 1-Klik</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         5. ANTREAN & RIWAYAT UNDUHAN (LOCALSTORAGE)
+         ====================================================================== -->
+    <section class="bg-[#111726] border border-[#232f4a] rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-base">🕘</span>
+          <h2 class="text-sm font-extrabold text-white">Riwayat Link & Unduhan</h2>
+          <span id="historyCountBadge" class="px-2 py-0.5 rounded-full bg-[#080b12] border border-[#232f4a] font-mono-code text-[11px] text-cyan-400">0</span>
+        </div>
+
+        <button id="btnClearHistory" type="button"
+          class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition cursor-pointer">
+          🗑️ Hapus Riwayat
+        </button>
+      </div>
+
+      <div id="historyListContainer" class="flex flex-col gap-2.5">
+        <div class="text-center py-6 px-4 rounded-xl bg-[#080b12] border border-dashed border-[#232f4a] text-xs text-slate-500">
+          Belum ada riwayat video. Tempel link YouTube di atas untuk mulai memproses dan mengunduh.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       MODAL 1: PENGATURAN HOST / PORT SERVER LOKAL
+       ======================================================================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-[#111726] border border-[#232f4a] rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+          <span>⚙️</span>
+          <span>Pengaturan Mesin Lokal</span>
+        </h3>
+        <button id="btnCloseSettings" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="serverHostInput" class="text-xs font-bold text-slate-300">Alamat Server Lokal Termux / Python</label>
+        <input id="serverHostInput" type="text" value="http://localhost:8765" placeholder="http://localhost:8765"
+          class="w-full bg-[#080b12] border border-[#232f4a] focus:border-cyan-400 rounded-xl px-3.5 py-3 font-mono-code text-xs text-white outline-none" />
+        <p class="text-[11px] text-slate-400">
+          Default adalah <code class="text-cyan-300">http://localhost:8765</code>. Ubah hanya jika Anda menjalankan server di port lain atau IP perangkat lain di jaringan Wi-Fi yang sama.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#232f4a]">
+        <button id="btnResetHost" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
+          Reset Default
+        </button>
+        <button id="btnSaveHost" type="button" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+          Simpan & Cek Koneksi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: PANDUAN AKTIFKAN AUTO-DOWNLOAD DI TABLET (TERMUX + yt_server.py)
+       ======================================================================== -->
+  <div id="termuxGuideModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-[#111726] border border-[#232f4a] rounded-2xl max-w-2xl w-full p-5 shadow-2xl flex flex-col gap-4 my-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center text-lg">📱</span>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">Cara Aktifkan Auto-Download 1-Klik di Tablet (Termux)</h3>
+            <p class="text-[11px] text-slate-400">Jalankan jembatan Python ringan agar tombol Download Langsung aktif otomatis</p>
+          </div>
+        </div>
+        <button id="btnCloseTermuxGuide" type="button" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="bg-[#080b12] border border-[#232f4a] rounded-xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-amber-400">Langkah 1: Instal Paket Dasar di Termux (Cukup Sekali)</span>
+          <button id="btnCopyStep1" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-extrabold cursor-pointer">
+            📋 Salin
+          </button>
+        </div>
+        <code id="step1Code" class="font-mono-code text-[11px] text-slate-200 bg-[#05070c] p-2.5 rounded-lg border border-[#232f4a] break-all">
+          termux-setup-storage && pkg update -y && pkg install python ffmpeg -y && pip install -U yt-dlp
+        </code>
+      </div>
+
+      <!-- Step 2: yt_server.py -->
+      <div class="bg-[#080b12] border border-[#232f4a] rounded-xl p-3.5 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-emerald-400">Langkah 2: Buat & Jalankan Skrip Server Ringan (yt_server.py)</span>
+          <button id="btnCopyServerScript" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+            📋 Salin Skrip yt_server.py
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Tempel blok perintah berikut ke Termux untuk membuat file <code class="text-white">yt_server.py</code> dan langsung menjalankannya di port <code class="text-cyan-300">8765</code>:
+        </p>
+        <textarea id="ytServerCodeBox" rows="8" readonly
+          class="w-full bg-[#05070c] border border-[#232f4a] rounded-lg p-2.5 font-mono-code text-[11px] text-emerald-300 leading-relaxed outline-none resize-none"></textarea>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+        <span>Setelah server berjalan, status di pojok kanan atas akan berubah menjadi <strong class="text-emerald-400">🟢 Mesin Lokal Terhubung</strong>.</span>
+        <button id="btnTestConnFromModal" type="button" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs cursor-pointer">
+          🔄 Cek Koneksi Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * TUBEGRAB STUDIO — COMPLETE CLIENT & LOCAL BRIDGE ENGINE
+     * ==========================================================================
+     */
+    const STORAGE_KEYS = {
+      HOST: 'tubegrab_server_host_v1',
+      HISTORY: 'tubegrab_download_history_v1'
+    };
+
+    const PYTHON_SERVER_BOOTSTRAP = `cat << 'EOF' > yt_server.py
+import os, json, uuid, threading, subprocess
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+OUT_DIR = "/storage/emulated/0/Download/TubeGrab" if os.path.exists("/storage/emulated/0/Download") else os.path.abspath("TubeGrab_Downloads")
+os.makedirs(OUT_DIR, exist_ok=True)
+JOBS = {}
+
+def run_job(job_id, url, fmt, trim_on, t_start, t_end):
+    JOBS[job_id]["status"] = "downloading"
+    JOBS[job_id]["progress"] = 12
+    out_tpl = os.path.join(OUT_DIR, f"%(title).70s_{job_id[:6]}.%(ext)s")
+    cmd = ["yt-dlp", "--no-playlist", "-o", out_tpl]
+    if fmt == "mp3-320":
+        cmd += ["-x", "--audio-format", "mp3", "--audio-quality", "0"]
+    else:
+        h = "1080" if fmt == "mp4-1080" else ("480" if fmt == "mp4-480" else "720")
+        cmd += ["-f", f"bv*[height<={h}][ext=mp4]+ba[ext=m4a]/b[height<={h}][ext=mp4]/b", "--merge-output-format", "mp4"]
+    if trim_on and t_start and t_end:
+        cmd += ["--download-sections", f"*{t_start}-{t_end}", "--force-keyframes-at-cuts"]
+    cmd.append(url)
+    try:
+        JOBS[job_id]["progress"] = 45
+        subprocess.run(cmd, check=True)
+        files = sorted([os.path.join(OUT_DIR, f) for f in os.listdir(OUT_DIR) if job_id[:6] in f], key=os.path.getmtime, reverse=True)
+        fname = os.path.basename(files[0]) if files else "video_selesai.mp4"
+        JOBS[job_id].update({"status": "done", "progress": 100, "filename": fname})
+    except Exception as e:
+        JOBS[job_id].update({"status": "error", "error": str(e)})
+
+class Handler(BaseHTTPRequestHandler):
+    def _cors(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+    def do_OPTIONS(self):
+        self.send_response(204); self._cors(); self.end_headers()
+    def do_GET(self):
+        p = urlparse(self.path)
+        if p.path == "/ping":
+            self.send_response(200); self._cors(); self.send_header("Content-Type", "application/json"); self.end_headers()
+            self.wfile.write(json.dumps({"ok": True, "dir": OUT_DIR}).encode())
+        elif p.path == "/status":
+            jid = parse_qs(p.query).get("id", [""])[0]
+            self.send_response(200); self._cors(); self.send_header("Content-Type", "application/json"); self.end_headers()
+            self.wfile.write(json.dumps(JOBS.get(jid, {"status": "not_found"})).encode())
+        elif p.path == "/file":
+            fname = os.path.basename(parse_qs(p.query).get("name", [""])[0])
+            fpath = os.path.join(OUT_DIR, fname)
+            if os.path.isfile(fpath):
+                self.send_response(200); self._cors()
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+                self.end_headers()
+                with open(fpath, "rb") as f: self.wfile.write(f.read())
+            else:
+                self.send_response(404); self._cors(); self.end_headers()
+    def do_POST(self):
+        if urlparse(self.path).path == "/download":
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length) or "{}")
+            jid = str(uuid.uuid4())
+            JOBS[jid] = {"status": "queued", "progress": 5, "filename": ""}
+            threading.Thread(target=run_job, args=(jid, body.get("url",""), body.get("format","mp4-1080"), body.get("trim",False), body.get("start",""), body.get("end","")), daemon=True).start()
+            self.send_response(200); self._cors(); self.send_header("Content-Type", "application/json"); self.end_headers()
+            self.wfile.write(json.dumps({"job_id": jid}).encode())
+
+print(f"TubeGrab Server aktif di http://localhost:8765 | Folder: {OUT_DIR}")
+ThreadingHTTPServer(("0.0.0.0", 8765), Handler).serve_forever()
+EOF
+python yt_server.py`;
+
+    const state = {
+      serverHost: localStorage.getItem(STORAGE_KEYS.HOST) || 'http://localhost:8765',
+      serverConnected: false,
+      isDownloading: false,
+
+      currentVideo: null, // { id, url, title, channel, isShorts, startSec, thumbUrl }
+      selectedFormat: 'mp4-1080',
+      trimEnabled: false,
+      trimStart: '00:00:00',
+      trimEnd: '00:00:30',
+
+      history: []
+    };
+
+    const dom = {
+      btnRecheckServer: document.getElementById('btnRecheckServer'),
+      serverStatusDot: document.getElementById('serverStatusDot'),
+      serverStatusText: document.getElementById('serverStatusText'),
+      btnOpenSettings: document.getElementById('btnOpenSettings'),
+      btnOpenTermuxGuide: document.getElementById('btnOpenTermuxGuide'),
+
+      btnSampleLink: document.getElementById('btnSampleLink'),
+      ytUrlInput: document.getElementById('ytUrlInput'),
+      btnPasteLink: document.getElementById('btnPasteLink'),
+      btnClearLink: document.getElementById('btnClearLink'),
+      btnProcessLink: document.getElementById('btnProcessLink'),
+
+      videoPreviewCard: document.getElementById('videoPreviewCard'),
+      previewThumb: document.getElementById('previewThumb'),
+      previewTypeBadge: document.getElementById('previewTypeBadge'),
+      previewIdBadge: document.getElementById('previewIdBadge'),
+      previewStartParamBadge: document.getElementById('previewStartParamBadge'),
+      previewTitle: document.getElementById('previewTitle'),
+      previewChannel: document.getElementById('previewChannel'),
+      previewExternalLink: document.getElementById('previewExternalLink'),
+
+      selectedFormatLabel: document.getElementById('selectedFormatLabel'),
+      formatCards: document.querySelectorAll('.format-card'),
+      trimEnableToggle: document.getElementById('trimEnableToggle'),
+      trimDurationBadge: document.getElementById('trimDurationBadge'),
+      trimInputsPanel: document.getElementById('trimInputsPanel'),
+      trimStartInput: document.getElementById('trimStartInput'),
+      trimEndInput: document.getElementById('trimEndInput'),
+
+      executionModePill: document.getElementById('executionModePill'),
+      directServerPanel: document.getElementById('directServerPanel'),
+      btnDirectDownload: document.getElementById('btnDirectDownload'),
+      directProgressBox: document.getElementById('directProgressBox'),
+      directProgressStatus: document.getElementById('directProgressStatus'),
+      directProgressPct: document.getElementById('directProgressPct'),
+      directProgressFill: document.getElementById('directProgressFill'),
+      directResultBox: document.getElementById('directResultBox'),
+      directResultFilename: document.getElementById('directResultFilename'),
+      directDownloadAnchor: document.getElementById('directDownloadAnchor'),
+
+      standaloneTermuxPanel: document.getElementById('standaloneTermuxPanel'),
+      termuxCommandBox: document.getElementById('termuxCommandBox'),
+      btnCopyTermuxCmd: document.getElementById('btnCopyTermuxCmd'),
+      btnQuickActivateGuide: document.getElementById('btnQuickActivateGuide'),
+
+      historyCountBadge: document.getElementById('historyCountBadge'),
+      btnClearHistory: document.getElementById('btnClearHistory'),
+      historyListContainer: document.getElementById('historyListContainer'),
+
+      settingsModal: document.getElementById('settingsModal'),
+      btnCloseSettings: document.getElementById('btnCloseSettings'),
+      serverHostInput: document.getElementById('serverHostInput'),
+      btnResetHost: document.getElementById('btnResetHost'),
+      btnSaveHost: document.getElementById('btnSaveHost'),
+
+      termuxGuideModal: document.getElementById('termuxGuideModal'),
+      btnCloseTermuxGuide: document.getElementById('btnCloseTermuxGuide'),
+      step1Code: document.getElementById('step1Code'),
+      btnCopyStep1: document.getElementById('btnCopyStep1'),
+      ytServerCodeBox: document.getElementById('ytServerCodeBox'),
+      btnCopyServerScript: document.getElementById('btnCopyServerScript'),
+      btnTestConnFromModal: document.getElementById('btnTestConnFromModal'),
+
+      toastStack: document.getElementById('toastStack')
+    };
+
+    // ==========================================================================
+    // 1. UTILITIES & CLIPBOARD HELPERS
+    // ==========================================================================
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold shadow-xl transition-all duration-200';
+      el.textContent = msg;
+      dom.toastStack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, 3000);
+    }
+
+    function copyToClipboard(text, message) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(message || '📋 Berhasil disalin ke clipboard!');
+      } catch (err) {
+        showToast('⚠️ Gagal menyalin otomatis, silakan salin teks secara manual.');
+      }
+      ta.remove();
+    }
+
+    function secondsToHms(totalSec) {
+      const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+      const hrs = String(Math.floor(s / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const secs = String(s % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function hmsToSeconds(hmsStr) {
+      const clean = String(hmsStr || '').trim();
+      if (!clean) return 0;
+      const parts = clean.split(':').map(n => parseFloat(n) || 0);
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return Math.max(0, parts[0] || 0);
+    }
+
+    // ==========================================================================
+    // 2. YOUTUBE LINK PARSER & METADATA FETCHER
+    // ==========================================================================
+    function parseYoutubeLink(rawInput) {
+      const str = String(rawInput || '').trim();
+      if (!str) return null;
+
+      // Support direct 11-char Video ID
+      if (/^[a-zA-Z0-9_-]{11}$/.test(str)) {
+        return {
+          id: str,
+          isShorts: false,
+          startSec: 0,
+          canonicalUrl: `https://www.youtube.com/watch?v=${str}`
+        };
+      }
+
+      let videoId = '';
+      let isShorts = /youtube\.com\/shorts\//i.test(str);
+      let startSec = 0;
+
+      try {
+        const normalized = /^https?:\/\//i.test(str) ? str : `https://${str}`;
+        const urlObj = new URL(normalized);
+        const host = urlObj.hostname.toLowerCase();
+
+        if (host.includes('youtu.be')) {
+          videoId = urlObj.pathname.replace(/^\//, '').split('/')[0];
+        } else if (host.includes('youtube.com')) {
+          if (urlObj.pathname.startsWith('/shorts/')) {
+            isShorts = true;
+            videoId = urlObj.pathname.split('/shorts/')[1]?.split('/')[0] || '';
+          } else if (urlObj.pathname.startsWith('/live/')) {
+            videoId = urlObj.pathname.split('/live/')[1]?.split('/')[0] || '';
+          } else if (urlObj.pathname.startsWith('/embed/')) {
+            videoId = urlObj.pathname.split('/embed/')[1]?.split('/')[0] || '';
+          } else {
+            videoId = urlObj.searchParams.get('v') || '';
+          }
+        }
+
+        // Parse &t= or &start= parameter
+        const tParam = urlObj.searchParams.get('t') || urlObj.searchParams.get('start') || '';
+        if (tParam) {
+          if (/^\d+$/.test(tParam)) {
+            startSec = parseInt(tParam, 10);
+          } else {
+            const hMatch = tParam.match(/(\d+)h/);
+            const mMatch = tParam.match(/(\d+)m/);
+            const sMatch = tParam.match(/(\d+)s/);
+            startSec =
+              (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0) +
+              (mMatch ? parseInt(mMatch[1], 10) * 60 : 0) +
+              (sMatch ? parseInt(sMatch[1], 10) : 0);
+          }
+        }
+      } catch (e) {
+        const rx = /(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([a-zA-Z0-9_-]{11})/;
+        const m = str.match(rx);
+        if (m && m[1]) videoId = m[1];
+      }
+
+      videoId = (videoId || '').slice(0, 11);
+      if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
+
+      return {
+        id: videoId,
+        isShorts,
+        startSec,
+        canonicalUrl: isShorts
+          ? `https://www.youtube.com/shorts/${videoId}`
+          : `https://www.youtube.com/watch?v=${videoId}`
+      };
+    }
+
+    async function processYoutubeUrl(rawUrl, silentToast = false) {
+      const parsed = parseYoutubeLink(rawUrl);
+      if (!parsed) {
+        if (!silentToast) showToast('⚠️ Link YouTube tidak valid. Pastikan berisi link video atau Shorts YouTube.');
+        return;
+      }
+
+      const hqThumb = `https://i.ytimg.com/vi/${parsed.id}/hqdefault.jpg`;
+      const mqThumb = `https://i.ytimg.com/vi/${parsed.id}/mqdefault.jpg`;
+
+      state.currentVideo = {
+        id: parsed.id,
+        url: parsed.canonicalUrl,
+        title: `Video YouTube (${parsed.id})`,
+        channel: 'Memuat channel...',
+        isShorts: parsed.isShorts,
+        startSec: parsed.startSec,
+        thumbUrl: hqThumb
+      };
+
+      // Update Preview UI Immediately
+      dom.videoPreviewCard.classList.remove('hidden');
+      dom.previewThumb.onerror = () => {
+        dom.previewThumb.onerror = null;
+        dom.previewThumb.src = mqThumb;
+      };
+      dom.previewThumb.src = hqThumb;
+
+      dom.previewTypeBadge.textContent = parsed.isShorts ? 'YouTube Shorts' : 'Video Reguler';
+      dom.previewTypeBadge.className = parsed.isShorts
+        ? 'absolute top-2 left-2 px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow'
+        : 'absolute top-2 left-2 px-2 py-0.5 rounded-md bg-red-600 text-white text-[10px] font-black uppercase tracking-wider shadow';
+
+      dom.previewIdBadge.textContent = `ID: ${parsed.id}`;
+      dom.previewTitle.textContent = 'Mengambil judul video otomatis...';
+      dom.previewChannel.textContent = '📺 Channel: Memuat...';
+      dom.previewExternalLink.href = parsed.canonicalUrl;
+
+      if (parsed.startSec > 0) {
+        dom.previewStartParamBadge.classList.remove('hidden');
+        dom.previewStartParamBadge.textContent = `Mulai ${secondsToHms(parsed.startSec)}`;
+        dom.trimStartInput.value = secondsToHms(parsed.startSec);
+        dom.trimEndInput.value = secondsToHms(parsed.startSec + 30);
+        updateTrimDurationPreview();
+      } else {
+        dom.previewStartParamBadge.classList.add('hidden');
+      }
+
+      regenerateTermuxCommand();
+
+      // Fetch Title & Channel via noembed.com oEmbed API
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(parsed.canonicalUrl)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.title) {
+            state.currentVideo.title = data.title;
+            state.currentVideo.channel = data.author_name || 'YouTube Creator';
+            dom.previewTitle.textContent = data.title;
+            dom.previewChannel.textContent = `📺 Channel: ${state.currentVideo.channel}`;
+          } else {
+            dom.previewTitle.textContent = `YouTube Video (${parsed.id})`;
+            dom.previewChannel.textContent = '📺 Channel: YouTube';
+          }
+        }
+      } catch (err) {
+        dom.previewTitle.textContent = `YouTube Video (${parsed.id})`;
+        dom.previewChannel.textContent = '📺 Channel: YouTube';
+      }
+
+      addOrUpdateHistoryItem({
+        id: state.currentVideo.id,
+        url: state.currentVideo.url,
+        title: state.currentVideo.title,
+        channel: state.currentVideo.channel,
+        thumbUrl: state.currentVideo.thumbUrl,
+        format: state.selectedFormat,
+        isShorts: state.currentVideo.isShorts,
+        timestamp: Date.now()
+      });
+
+      if (!silentToast) showToast('✅ Link YouTube berhasil diproses!');
+    }
+
+    // ==========================================================================
+    // 3. LOCAL SERVER PING & DIRECT DOWNLOAD EXECUTION
+    // ==========================================================================
+    async function checkLocalServerConnection(showFeedback = false) {
+      const cleanHost = state.serverHost.replace(/\/+$/, '');
+      dom.serverStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 dot-pulse';
+      dom.serverStatusText.textContent = 'Mengecek Mesin Lokal...';
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 1600);
+
+      try {
+        const res = await fetch(`${cleanHost}/ping`, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          state.serverConnected = true;
+          updateConnectionUI();
+          if (showFeedback) showToast('🟢 Terhubung ke Mesin Lokal Termux/Python!');
+          return true;
+        }
+      } catch (e) {
+        clearTimeout(timeoutId);
+      }
+
+      state.serverConnected = false;
+      updateConnectionUI();
+      if (showFeedback) showToast('🟠 Mesin lokal belum aktif — menggunakan Mode Mandiri Termux.');
+      return false;
+    }
+
+    function updateConnectionUI() {
+      if (state.serverConnected) {
+        dom.serverStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        dom.serverStatusText.textContent = 'Mesin Lokal Terhubung';
+        dom.executionModePill.textContent = '🟢 Jalur Auto-Download Server Aktif';
+        dom.executionModePill.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-extrabold';
+
+        dom.directServerPanel.classList.remove('hidden');
+        dom.directServerPanel.classList.add('flex');
+      } else {
+        dom.serverStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        dom.serverStatusText.textContent = 'Mode Mandiri (Termux)';
+        dom.executionModePill.textContent = '🟠 Mode Mandiri (Termux Command Generator)';
+        dom.executionModePill.className = 'px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-extrabold';
+
+        dom.directServerPanel.classList.add('hidden');
+        dom.directServerPanel.classList.remove('flex');
+      }
+    }
+
+    async function executeDirectServerDownload() {
+      if (state.isDownloading) return;
+      if (!state.currentVideo) {
+        await processYoutubeUrl(dom.ytUrlInput.value, true);
+      }
+      if (!state.currentVideo) {
+        showToast('⚠️ Tempel link YouTube yang valid terlebih dahulu!');
+        return;
+      }
+
+      const cleanHost = state.serverHost.replace(/\/+$/, '');
+      state.isDownloading = true;
+      dom.btnDirectDownload.disabled = true;
+      dom.directProgressBox.classList.remove('hidden');
+      dom.directProgressBox.classList.add('flex');
+      dom.directResultBox.classList.add('hidden');
+      dom.directProgressStatus.textContent = 'Mengirim tugas unduhan ke server lokal...';
+      dom.directProgressPct.textContent = '10%';
+      dom.directProgressFill.style.width = '10%';
+
+      try {
+        const res = await fetch(`${cleanHost}/download`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: state.currentVideo.url,
+            format: state.selectedFormat,
+            trim: state.trimEnabled,
+            start: dom.trimStartInput.value.trim(),
+            end: dom.trimEndInput.value.trim()
+          })
+        });
+
+        if (!res.ok) throw new Error('Gagal memulai unduhan di server lokal.');
+        const { job_id } = await res.json();
+
+        // Poll job status
+        await new Promise((resolve, reject) => {
+          const poll = setInterval(async () => {
+            try {
+              const stRes = await fetch(`${cleanHost}/status?id=${encodeURIComponent(job_id)}`);
+              const st = await stRes.json();
+
+              const pct = Math.min(100, Math.max(10, Number(st.progress) || 35));
+              dom.directProgressPct.textContent = `${pct}%`;
+              dom.directProgressFill.style.width = `${pct}%`;
+
+              if (st.status === 'downloading') {
+                dom.directProgressStatus.textContent = 'Mengunduh & menggabungkan audio/video via yt-dlp...';
+              } else if (st.status === 'done') {
+                clearInterval(poll);
+                dom.directProgressStatus.textContent = 'Selesai! File tersimpan di folder Download/TubeGrab.';
+                dom.directResultFilename.textContent = st.filename || 'video.mp4';
+                dom.directDownloadAnchor.href = `${cleanHost}/file?name=${encodeURIComponent(st.filename)}`;
+                dom.directDownloadAnchor.download = st.filename || 'TubeGrab_Video.mp4';
+                dom.directResultBox.classList.remove('hidden');
+                dom.directResultBox.classList.add('flex');
+                showToast('🎉 Unduhan selesai & siap disimpan!');
+                resolve();
+              } else if (st.status === 'error') {
+                clearInterval(poll);
+                reject(new Error(st.error || 'Terjadi error pada yt-dlp'));
+              }
+            } catch (err) {
+              clearInterval(poll);
+              reject(err);
+            }
+          }, 1000);
+        });
+      } catch (err) {
+        console.error(err);
+        dom.directProgressStatus.textContent = `❌ Gagal: ${err.message}`;
+        showToast('❌ Unduhan server gagal. Pastikan yt-dlp di Termux sudah terbarui.');
+      } finally {
+        state.isDownloading = false;
+        dom.btnDirectDownload.disabled = false;
+      }
+    }
+
+    // ==========================================================================
+    // 4. STANDALONE TERMUX COMMAND GENERATOR
+    // ==========================================================================
+    function regenerateTermuxCommand() {
+      const targetUrl = state.currentVideo
+        ? state.currentVideo.url
+        : (parseYoutubeLink(dom.ytUrlInput.value)?.canonicalUrl || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+
+      const fmt = state.selectedFormat;
+      let formatArgs = '';
+      if (fmt === 'mp3-320') {
+        formatArgs = '-x --audio-format mp3 --audio-quality 0';
+      } else {
+        const maxH = fmt === 'mp4-1080' ? '1080' : fmt === 'mp4-480' ? '480' : '720';
+        formatArgs = `-f "bv*[height<=${maxH}][ext=mp4]+ba[ext=m4a]/b[height<=${maxH}][ext=mp4]/b" --merge-output-format mp4`;
+      }
+
+      let trimArgs = '';
+      if (state.trimEnabled) {
+        const s = dom.trimStartInput.value.trim() || '00:00:00';
+        const e = dom.trimEndInput.value.trim() || '00:00:30';
+        trimArgs = ` --download-sections "*${s}-${e}" --force-keyframes-at-cuts`;
+      }
+
+      const cmd =
+        `mkdir -p ~/storage/downloads/TubeGrab && ` +
+        `yt-dlp --no-playlist ${formatArgs}${trimArgs} ` +
+        `-o "~/storage/downloads/TubeGrab/%(title).70s.%(ext)s" "${targetUrl}"`;
+
+      dom.termuxCommandBox.value = cmd;
+    }
+
+    function updateTrimDurationPreview() {
+      const sSec = hmsToSeconds(dom.trimStartInput.value);
+      const eSec = hmsToSeconds(dom.trimEndInput.value);
+      const diff = Math.max(0, eSec - sSec);
+      dom.trimDurationBadge.textContent = `Durasi Potongan: ${diff} detik`;
+      regenerateTermuxCommand();
+    }
+
+    // ==========================================================================
+    // 5. LOCALSTORAGE HISTORY MANAGEMENT
+    // ==========================================================================
+    function loadHistoryFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        state.history = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        state.history = [];
+      }
+      renderHistoryUI();
+    }
+
+    function saveHistoryToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history.slice(0, 20)));
+      } catch (e) {}
+    }
+
+    function addOrUpdateHistoryItem(entry) {
+      state.history = state.history.filter(item => item.id !== entry.id);
+      state.history.unshift(entry);
+      if (state.history.length > 20) state.history.pop();
+      saveHistoryToStorage();
+      renderHistoryUI();
+    }
+
+    function formatFormatBadge(fmtCode) {
+      const map = {
+        'mp4-1080': 'MP4 1080p',
+        'mp4-720': 'MP4 720p',
+        'mp4-480': 'MP4 480p',
+        'mp3-320': 'MP3 320kbps'
+      };
+      return map[fmtCode] || 'MP4 1080p';
+    }
+
+    function renderHistoryUI() {
+      dom.historyCountBadge.textContent = String(state.history.length);
+      if (state.history.length === 0) {
+        dom.historyListContainer.innerHTML =
+          `<div class="text-center py-6 px-4 rounded-xl bg-[#080b12] border border-dashed border-[#232f4a] text-xs text-slate-500">` +
+          `Belum ada riwayat video. Tempel link YouTube di atas untuk mulai memproses dan mengunduh.` +
+          `</div>`;
+        return;
+      }
+
+      dom.historyListContainer.innerHTML = '';
+      state.history.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-xl bg-[#080b12] border border-[#232f4a] hover:border-slate-700 flex items-center justify-between gap-3 transition';
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${item.thumbUrl}" alt="thumb" class="w-20 h-12 rounded-lg object-cover bg-slate-900 border border-[#232f4a] shrink-0" />
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-extrabold text-white truncate">${item.title}</div>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-code text-[10px] font-bold">
+                  ${formatFormatBadge(item.format)}
+                </span>
+                <span class="text-[11px] text-slate-400 truncate">${item.channel || 'YouTube'}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-hist-act="reload" data-idx="${idx}"
+              class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 text-xs font-extrabold transition cursor-pointer">
+              🔄 Muat Ulang
+            </button>
+            <button type="button" data-hist-act="del" data-idx="${idx}" title="Hapus Item"
+              class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-bold transition cursor-pointer">
+              ✕
+            </button>
+          </div>
+        `;
+        dom.historyListContainer.appendChild(row);
+      });
+    }
+
+    // ==========================================================================
+    // 6. EVENT LISTENERS & INITIALIZATION
+    // ==========================================================================
+    function bindEvents() {
+      // Server Connection & Modals
+      dom.btnRecheckServer.addEventListener('click', () => checkLocalServerConnection(true));
+
+      dom.btnOpenSettings.addEventListener('click', () => {
+        dom.serverHostInput.value = state.serverHost;
+        dom.settingsModal.classList.remove('hidden');
+        dom.settingsModal.classList.add('flex');
+      });
+      dom.btnCloseSettings.addEventListener('click', () => {
+        dom.settingsModal.classList.add('hidden');
+        dom.settingsModal.classList.remove('flex');
+      });
+      dom.btnResetHost.addEventListener('click', () => {
+        dom.serverHostInput.value = 'http://localhost:8765';
+      });
+      dom.btnSaveHost.addEventListener('click', () => {
+        const val = dom.serverHostInput.value.trim() || 'http://localhost:8765';
+        state.serverHost = val;
+        localStorage.setItem(STORAGE_KEYS.HOST, val);
+        dom.settingsModal.classList.add('hidden');
+        dom.settingsModal.classList.remove('flex');
+        checkLocalServerConnection(true);
+      });
+
+      const openTermuxModal = () => {
+        dom.ytServerCodeBox.value = PYTHON_SERVER_BOOTSTRAP;
+        dom.termuxGuideModal.classList.remove('hidden');
+        dom.termuxGuideModal.classList.add('flex');
+      };
+      dom.btnOpenTermuxGuide.addEventListener('click', openTermuxModal);
+      dom.btnQuickActivateGuide.addEventListener('click', openTermuxModal);
+      dom.btnCloseTermuxGuide.addEventListener('click', () => {
+        dom.termuxGuideModal.classList.add('hidden');
+        dom.termuxGuideModal.classList.remove('flex');
+      });
+      dom.btnCopyStep1.addEventListener('click', () => {
+        copyToClipboard(dom.step1Code.textContent.trim(), '📋 Perintah instalasi paket Termux disalin!');
+      });
+      dom.btnCopyServerScript.addEventListener('click', () => {
+        copyToClipboard(PYTHON_SERVER_BOOTSTRAP, '📋 Skrip yt_server.py disalin! Tempel di Termux untuk mengaktifkan Auto-Download.');
+      });
+      dom.btnTestConnFromModal.addEventListener('click', async () => {
+        const ok = await checkLocalServerConnection(true);
+        if (ok) {
+          dom.termuxGuideModal.classList.add('hidden');
+          dom.termuxGuideModal.classList.remove('flex');
+        }
+      });
+
+      // Link Input, Paste, Clear & Process
+      dom.btnSampleLink.addEventListener('click', () => {
+        dom.ytUrlInput.value = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+        processYoutubeUrl(dom.ytUrlInput.value);
+      });
+
+      dom.btnPasteLink.addEventListener('click', async () => {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          try {
+            const text = await navigator.clipboard.readText();
+            if (text && text.trim()) {
+              dom.ytUrlInput.value = text.trim();
+              processYoutubeUrl(text.trim());
+              return;
+            }
+          } catch (err) {
+            // Permission denied by browser/iframe -> graceful fallback
+          }
+        }
+        dom.ytUrlInput.focus();
+        showToast('📋 Ketuk tahan di kolom link lalu pilih "Tempel" (Paste).');
+      });
+
+      dom.btnClearLink.addEventListener('click', () => {
+        dom.ytUrlInput.value = '';
+        state.currentVideo = null;
+        dom.videoPreviewCard.classList.add('hidden');
+        regenerateTermuxCommand();
+        dom.ytUrlInput.focus();
+      });
+
+      dom.btnProcessLink.addEventListener('click', () => {
+        processYoutubeUrl(dom.ytUrlInput.value);
+      });
+
+      dom.ytUrlInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          processYoutubeUrl(dom.ytUrlInput.value);
+        }
+      });
+
+      dom.ytUrlInput.addEventListener('paste', () => {
+        setTimeout(() => {
+          if (parseYoutubeLink(dom.ytUrlInput.value)) {
+            processYoutubeUrl(dom.ytUrlInput.value);
+          }
+        }, 60);
+      });
+
+      // Format Cards Selection
+      dom.formatCards.forEach(card => {
+        card.addEventListener('click', () => {
+          state.selectedFormat = card.dataset.format;
+          dom.formatCards.forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          dom.selectedFormatLabel.textContent = formatFormatBadge(state.selectedFormat);
+          regenerateTermuxCommand();
+
+          if (state.currentVideo) {
+            addOrUpdateHistoryItem({
+              id: state.currentVideo.id,
+              url: state.currentVideo.url,
+              title: state.currentVideo.title,
+              channel: state.currentVideo.channel,
+              thumbUrl: state.currentVideo.thumbUrl,
+              format: state.selectedFormat,
+              isShorts: state.currentVideo.isShorts,
+              timestamp: Date.now()
+            });
+          }
+        });
+      });
+
+      // Trim Controls
+      dom.trimEnableToggle.addEventListener('change', e => {
+        state.trimEnabled = e.target.checked;
+        if (state.trimEnabled) {
+          dom.trimInputsPanel.classList.remove('hidden');
+          dom.trimInputsPanel.classList.add('grid');
+          dom.trimDurationBadge.classList.remove('hidden');
+          updateTrimDurationPreview();
+        } else {
+          dom.trimInputsPanel.classList.add('hidden');
+          dom.trimInputsPanel.classList.remove('grid');
+          dom.trimDurationBadge.classList.add('hidden');
+          regenerateTermuxCommand();
+        }
+      });
+
+      dom.trimStartInput.addEventListener('input', updateTrimDurationPreview);
+      dom.trimEndInput.addEventListener('input', updateTrimDurationPreview);
+
+      // Execution Actions
+      dom.btnDirectDownload.addEventListener('click', executeDirectServerDownload);
+      dom.btnCopyTermuxCmd.addEventListener('click', () => {
+        copyToClipboard(dom.termuxCommandBox.value, '📋 Perintah Termux disalin! Tempel di aplikasi Termux untuk mulai mengunduh.');
+      });
+
+      // History Actions
+      dom.btnClearHistory.addEventListener('click', () => {
+        state.history = [];
+        saveHistoryToStorage();
+        renderHistoryUI();
+        showToast('🗑️ Riwayat unduhan dibersihkan.');
+      });
+
+      dom.historyListContainer.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-hist-act]');
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.idx, 10);
+        const item = state.history[idx];
+        if (!item) return;
+
+        if (btn.dataset.histAct === 'reload') {
+          dom.ytUrlInput.value = item.url;
+          if (item.format) {
+            state.selectedFormat = item.format;
+            dom.formatCards.forEach(c => c.classList.toggle('selected', c.dataset.format === item.format));
+            dom.selectedFormatLabel.textContent = formatFormatBadge(item.format);
+          }
+          processYoutubeUrl(item.url);
+        } else if (btn.dataset.histAct === 'del') {
+          state.history.splice(idx, 1);
+          saveHistoryToStorage();
+          renderHistoryUI();
+        }
+      });
+    }
+
+    window.addEventListener('load', () => {
+      bindEvents();
+      loadHistoryFromStorage();
+      regenerateTermuxCommand();
+      checkLocalServerConnection(false);
+    });
+  </script>
+</body>
+</html>
